@@ -1,0 +1,24 @@
+{
+  "name": "oms-assessment",
+  "version": "1.0.0",
+  "description": "End-to-End Automation + Test Strategy Assessment - Order Management System",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:e2e": "npx playwright test tests/e2e/",
+    "test:integration": "npx playwright test tests/integration/",
+    "test:unit": "npx playwright test tests/unit/",
+    "test:db": "npx playwright test tests/db-validation/",
+    "test:headed": "npx playwright test --headed",
+    "test:report": "npx playwright show-report",
+    "mock:server": "node mock-server/server.js"
+  },
+  "keywords": ["playwright", "automation", "oms", "testing"],
+  "author": "Indujaa Yyasamy",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.53.0"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
