@@ -1,7 +1,3 @@
-/**
- * Test Data - Centralized test data for all test scenarios
- */
-
 const VALID_USERS = {
     admin: { email: 'admin@oms.com', password: 'Admin@123' },
     user: { email: 'user@oms.com', password: 'User@123' }

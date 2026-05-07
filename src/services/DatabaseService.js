@@ -1,47 +1,44 @@
-/**
- * DatabaseService - Simulates direct DB access for validation
- * In a real project, this would use a DB client (pg, mysql2, etc.)
- * Here we use the mock server's /api/db/* endpoints to simulate DB queries
- */
+// Simulates direct DB access for test validation.
+// In a real project this would use pg/mysql2 — here we hit /api/db/* endpoints instead.
 class DatabaseService {
     constructor(request, baseURL) {
         this.request = request;
         this.baseURL = baseURL;
     }
 
-    /**
-     * Get order record directly from DB
-     */
     async getOrderFromDB(orderId) {
-        const response = await this.request.get(`${this.baseURL}/api/db/orders/${orderId}`);
-        const body = await response.json();
-        return { response, body };
+        try {
+            const response = await this.request.get(`${this.baseURL}/api/db/orders/${orderId}`);
+            const body = await response.json();
+            return { response, body };
+        } catch (error) {
+            throw new Error(`DB lookup for order ${orderId} failed: ${error.message}`);
+        }
     }
 
-    /**
-     * Get payment records for an order directly from DB
-     */
     async getPaymentsFromDB(orderId) {
-        const response = await this.request.get(`${this.baseURL}/api/db/payments/${orderId}`);
-        const body = await response.json();
-        return { response, body };
+        try {
+            const response = await this.request.get(`${this.baseURL}/api/db/payments/${orderId}`);
+            const body = await response.json();
+            return { response, body };
+        } catch (error) {
+            throw new Error(`DB lookup for payments on order ${orderId} failed: ${error.message}`);
+        }
     }
 
-    /**
-     * Get product record directly from DB (for stock validation)
-     */
     async getProductFromDB(productId) {
-        const response = await this.request.get(`${this.baseURL}/api/db/products/${productId}`);
-        const body = await response.json();
-        return { response, body };
+        try {
+            const response = await this.request.get(`${this.baseURL}/api/db/products/${productId}`);
+            const body = await response.json();
+            return { response, body };
+        } catch (error) {
+            throw new Error(`DB lookup for product ${productId} failed: ${error.message}`);
+        }
     }
 
-    /**
-     * Validate order exists in DB and matches expected data
-     */
     async validateOrderInDB(orderId, expectedData) {
         const { body } = await this.getOrderFromDB(orderId);
-        const record = body.record;
+        const record = body.record || null;
 
         const validations = {
             exists: !!record,
@@ -59,14 +56,11 @@ class DatabaseService {
         };
     }
 
-    /**
-     * Validate payment exists in DB for given order
-     */
     async validatePaymentInDB(orderId, expectedStatus) {
         const { body } = await this.getPaymentsFromDB(orderId);
-        const records = body.records;
+        const records = body.records || [];
 
-        const latestPayment = records[records.length - 1];
+        const latestPayment = records.length > 0 ? records[records.length - 1] : null;
 
         const validations = {
             exists: records.length > 0,
@@ -83,16 +77,13 @@ class DatabaseService {
         };
     }
 
-    /**
-     * Validate stock was deducted after order
-     */
     async validateStockDeduction(productId, expectedStock) {
         const { body } = await this.getProductFromDB(productId);
-        const record = body.record;
+        const record = body.record || null;
 
         return {
             record,
-            currentStock: record?.stock,
+            currentStock: record?.stock ?? null,
             expectedStock,
             stockCorrect: record?.stock === expectedStock
         };

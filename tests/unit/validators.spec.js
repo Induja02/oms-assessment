@@ -1,10 +1,5 @@
 const { test, expect } = require('@playwright/test');
 
-/**
- * Unit Tests - Validate helper functions, data transformers, and business logic
- * These tests don't hit any API - they test pure functions
- */
-
 test.describe('Unit: Data Validators & Helpers', () => {
 
     test.describe('Order Total Calculation', () => {

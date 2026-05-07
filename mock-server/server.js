@@ -4,9 +4,7 @@ const PORT = 3001;
 
 app.use(express.json());
 
-// ═══════════════════════════════════════════════════════════════
-// In-Memory Database (simulates real DB)
-// ═══════════════════════════════════════════════════════════════
+// In-memory DB
 const db = {
     users: [
         { id: 1, email: 'admin@oms.com', password: 'Admin@123', token: null },
@@ -26,9 +24,7 @@ const db = {
 let orderIdCounter = 1000;
 let paymentIdCounter = 5000;
 
-// ═══════════════════════════════════════════════════════════════
-// Middleware: Token Authentication
-// ═══════════════════════════════════════════════════════════════
+// Auth middleware
 function authenticate(req, res, next) {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -45,9 +41,7 @@ function authenticate(req, res, next) {
     next();
 }
 
-// ═══════════════════════════════════════════════════════════════
-// AUTH ENDPOINTS
-// ═══════════════════════════════════════════════════════════════
+// --- Auth ---
 
 // POST /api/auth/login
 app.post('/api/auth/login', (req, res) => {
@@ -86,9 +80,7 @@ app.post('/api/auth/logout', authenticate, (req, res) => {
     return res.status(200).json({ success: true, message: 'Logged out successfully' });
 });
 
-// ═══════════════════════════════════════════════════════════════
-// PRODUCT ENDPOINTS
-// ═══════════════════════════════════════════════════════════════
+// --- Products ---
 
 // GET /api/products
 app.get('/api/products', authenticate, (req, res) => {
@@ -108,9 +100,7 @@ app.get('/api/products/:id', authenticate, (req, res) => {
     return res.status(200).json({ success: true, product });
 });
 
-// ═══════════════════════════════════════════════════════════════
-// ORDER ENDPOINTS
-// ═══════════════════════════════════════════════════════════════
+// --- Orders ---
 
 // POST /api/orders
 app.post('/api/orders', authenticate, (req, res) => {
@@ -220,9 +210,7 @@ app.get('/api/orders', authenticate, (req, res) => {
     });
 });
 
-// ═══════════════════════════════════════════════════════════════
-// PAYMENT ENDPOINTS
-// ═══════════════════════════════════════════════════════════════
+// --- Payments ---
 
 // POST /api/payments
 app.post('/api/payments', authenticate, (req, res) => {
@@ -306,9 +294,7 @@ app.post('/api/payments', authenticate, (req, res) => {
     });
 });
 
-// ═══════════════════════════════════════════════════════════════
-// DB INSPECTION ENDPOINT (for test validation)
-// ═══════════════════════════════════════════════════════════════
+// --- DB inspection (for test validation) ---
 
 // GET /api/db/orders/:orderId - Direct DB record (simulates DB query)
 app.get('/api/db/orders/:orderId', (req, res) => {
@@ -334,9 +320,7 @@ app.get('/api/db/products/:id', (req, res) => {
     return res.status(200).json({ source: 'database', record: product });
 });
 
-// ═══════════════════════════════════════════════════════════════
-// HEALTH CHECK
-// ═══════════════════════════════════════════════════════════════
+// --- Health check ---
 app.get('/api/health', (req, res) => {
     return res.status(200).json({
         status: 'healthy',
@@ -350,9 +334,7 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// ═══════════════════════════════════════════════════════════════
-// START SERVER
-// ═══════════════════════════════════════════════════════════════
+// Start
 app.listen(PORT, () => {
     console.log(`OMS Mock Server running on http://localhost:${PORT}`);
     console.log(`Health check: http://localhost:${PORT}/api/health`);

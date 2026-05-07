@@ -1,165 +1,105 @@
-# Order Management System (OMS) - Test Automation Assessment
+# OMS Test Automation
 
-End-to-end test automation framework for a simplified Order Management System covering the flow:
-**Login → Create Order → Process Payment → Order Confirmation**
+Test automation for a simplified Order Management System.  
+Flow under test: **Login → Create Order → Process Payment → Order Confirmation**
 
-## Project Structure
-
-```
-oms-assessment/
-├── mock-server/
-│   └── server.js                    # Express.js mock OMS server (auth, orders, payments, DB)
-├── src/
-│   ├── services/
-│   │   ├── AuthService.js           # Authentication API abstraction
-│   │   ├── OrderService.js          # Order API abstraction
-│   │   ├── PaymentService.js        # Payment API abstraction
-│   │   ├── ProductService.js        # Product API abstraction
-│   │   └── DatabaseService.js       # DB validation service (simulates direct DB access)
-│   └── utils/
-│       ├── testData.js              # Centralized test data (users, products, cards)
-│       └── assertions.js            # Custom reusable assertion helpers
-├── tests/
-│   ├── e2e/
-│   │   └── order-flow.spec.js       # Full end-to-end flow tests
-│   ├── integration/
-│   │   ├── auth.spec.js             # Authentication API tests
-│   │   ├── orders.spec.js           # Order API tests
-│   │   └── payments.spec.js         # Payment API tests
-│   ├── db-validation/
-│   │   └── data-consistency.spec.js # Database consistency validation
-│   └── unit/
-│       └── validators.spec.js       # Pure function unit tests
-├── docs/
-│   ├── TEST_STRATEGY.md             # Task 1: Test strategy document
-│   └── AI_TESTING_THOUGHT_PROCESS.md # Task 5: AI testing answers
-├── .github/workflows/
-│   └── test.yml                     # Task 4: GitHub Actions CI/CD config
-├── playwright.config.js             # Playwright configuration
-├── package.json                     # Dependencies and scripts
-└── README.md                        # This file
-```
-
-## Quick Start
-
-### Prerequisites
-- Node.js >= 18
-- npm >= 8
-
-### Setup
+## Setup
 
 ```bash
-# Clone the repository
 git clone <repo-url>
 cd oms-assessment
-
-# Install dependencies
 npm install
-
-# Install Playwright
 npx playwright install
 ```
 
-### Run Tests
+## Running Tests
 
 ```bash
-# Run ALL tests (starts mock server automatically)
+# Run everything (mock server starts automatically)
 npm test
 
-# Run specific test suites
-npm run test:unit           # Unit tests (no server needed)
-npm run test:integration    # API integration tests
-npm run test:e2e            # End-to-end flow tests
-npm run test:db             # Database validation tests
+# Or run individual suites
+npm run test:unit           # Pure logic tests, no server
+npm run test:integration    # API endpoint tests
+npm run test:e2e            # Full flow tests
+npm run test:db             # DB consistency checks
 
-# Run in headed mode (visible browser)
-npm run test:headed
-
-# View HTML report after test run
-npm run test:report
+# Debug / inspect
+npm run test:headed         # Visible mode
+npm run test:report         # Open HTML report
 ```
 
-### Run Mock Server Standalone
+## Project Layout
+
+```
+mock-server/server.js        → Express mock server (in-memory DB)
+src/services/                → Service classes per API domain (auth, orders, payments, etc.)
+src/utils/testData.js        → All test data in one place
+src/utils/assertions.js      → Reusable assertion helpers
+tests/e2e/                   → End-to-end flow tests
+tests/integration/           → Individual API tests (auth, orders, payments)
+tests/db-validation/         → Data consistency validation
+tests/unit/                  → Pure function tests
+docs/                        → Strategy doc + AI testing answers
+.github/workflows/test.yml   → CI pipeline config
+```
+
+## What's Covered
+
+| Suite | # Tests | What it validates |
+|-------|---------|-------------------|
+| E2E | 3 | Full journey: login, create order, pay, confirm |
+| Auth Integration | 11 | Valid/invalid login, tokens, logout, unauthorized access |
+| Order Integration | 13 | Create, retrieve, validation errors, authorization |
+| Payment Integration | 12 | Success, declined, timeout, duplicates, cross-user access |
+| DB Validation | 10 | API-to-DB consistency, stock deduction, payment records |
+| Unit | 21 | Calculators, validators, format checks |
+
+## Mock Server
+
+Starts on port 3001. You can also run it standalone:
 
 ```bash
-# Start the OMS mock server on port 3001
 npm run mock:server
-
-# Health check
 curl http://localhost:3001/api/health
 ```
 
-## Test Coverage Summary
+**Endpoints:** Standard REST — `/api/auth/login`, `/api/orders`, `/api/payments`, etc. All protected routes need a Bearer token from login.
 
-| Suite | Tests | Focus |
-|-------|-------|-------|
-| **E2E** | 3 | Complete login → order → payment → confirmation flow |
-| **Integration: Auth** | 11 | Login success/failure, token management, session handling |
-| **Integration: Orders** | 13 | Order creation, validation, retrieval, authorization |
-| **Integration: Payments** | 9 | Payment success, declined cards, timeouts, duplicate payments |
-| **DB Validation** | 10 | Data consistency between API and database |
-| **Unit** | 20+ | Business logic validators, calculators, format checks |
+**Payment simulation:** Card ending in `0000` → declined. Card ending in `9999` → gateway timeout. Everything else → success.
 
-## Mock Server API Endpoints
+The server also exposes `/api/db/*` endpoints that simulate direct database queries — I use these in the DB validation tests to cross-check what the API returned against what's actually stored.
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| POST | `/api/auth/login` | No | Login with email/password |
-| POST | `/api/auth/logout` | Yes | Logout and invalidate token |
-| GET | `/api/products` | Yes | List all products |
-| GET | `/api/products/:id` | Yes | Get product by ID |
-| POST | `/api/orders` | Yes | Create a new order |
-| GET | `/api/orders` | Yes | List user's orders |
-| GET | `/api/orders/:orderId` | Yes | Get specific order |
-| POST | `/api/payments` | Yes | Process payment |
-| GET | `/api/db/orders/:orderId` | No | Direct DB record (for validation) |
-| GET | `/api/db/payments/:orderId` | No | Direct DB payment records |
-| GET | `/api/db/products/:id` | No | Direct DB product record |
-| GET | `/api/health` | No | Server health check |
+## Why I Built It This Way
 
-### Payment Simulation Logic
+**Playwright for API testing** — I picked Playwright because it has solid API testing support via the `request` fixture. No browser overhead, but I get the same test runner, parallel execution, and reporting. If this ever needs UI tests later, same framework scales up.
 
-| Card Ending | Result |
-|-------------|--------|
-| Any (default) | Success (200) |
-| `0000` | Declined (402) |
-| `9999` | Gateway Timeout (504) |
+**Service classes** — Each domain (auth, orders, payments) has its own class that wraps the HTTP calls. Tests stay readable and if an endpoint changes, I fix it in one place.
 
-## Design Decisions
+**Mock server instead of hitting real APIs** — Makes tests fast, repeatable, and doesn't depend on third-party uptime. The in-memory DB resets on restart so tests are isolated.
 
-### Architecture
-- **Service Layer Pattern** — Each API domain (auth, orders, payments) has a dedicated service class that encapsulates HTTP calls, making tests clean and reusable.
-- **Centralized Test Data** — All test data lives in `src/utils/testData.js`, making it easy to update values in one place.
-- **Custom Assertions** — Reusable assertion helpers in `src/utils/assertions.js` reduce duplication and improve readability.
-- **Mock Server with In-Memory DB** — Simulates a real OMS without external dependencies, enabling fast and reliable tests.
-
-### Test Pyramid
-- **Unit (bottom)** — Pure function tests that run instantly, no I/O
-- **Integration (middle)** — Individual API endpoint validation
-- **E2E (top)** — Full user journey across multiple services
-- **DB Validation** — Cross-layer consistency checks
-
-### Why Playwright?
-- Native API testing support (`request` fixture) without needing a browser
-- Built-in test runner with parallel execution, retries, and reporters
-- Same framework for both API and UI testing (extensible)
-- Excellent CI/CD integration
+**Separate DB validation layer** — In real projects I'd use direct SQL queries. Here I simulated it with dedicated endpoints, but the testing pattern (create via API → validate in DB) is the same regardless.
 
 ## Assumptions
 
-1. The OMS is API-based (no UI frontend to test)
-2. Authentication uses Bearer token pattern
-3. Payment processing is synchronous (response indicates immediate success/failure)
-4. Stock is reserved at order creation time (not at payment time)
-5. Each user can only see/manage their own orders
-6. The mock server uses in-memory storage (resets on restart)
-7. Database validation is demonstrated through dedicated `/api/db/*` endpoints that simulate direct DB queries
+- This is API-only (no UI to test)
+- Bearer token auth
+- Payments are synchronous (response = final state)
+- Stock gets reserved at order creation, not payment
+- Users can only access their own orders
+- Mock server resets on restart (no persistent state)
 
-## CI/CD Integration
+## CI/CD
 
-The `.github/workflows/test.yml` file configures GitHub Actions to:
-1. Run on every push to `main`/`develop` and on PRs
-2. Test against Node.js 18 and 20
-3. Execute all test suites in order: unit → integration → e2e → db
-4. Upload HTML reports and JSON results as artifacts
-5. Supports manual trigger via `workflow_dispatch`
+GitHub Actions (`.github/workflows/test.yml`):
+- Triggers on push to main/develop and PRs
+- Matrix: Node 18 + 20
+- Runs suites in order: unit → integration → e2e → db
+- Uploads HTML report as artifact
+- Manual trigger supported via workflow_dispatch
+
+## Docs
+
+- `docs/TEST_STRATEGY.md` — Test scope, risks, pyramid, edge cases
+- `docs/AI_TESTING_THOUGHT_PROCESS.md` — How I'd approach testing non-deterministic AI systems
+- `docs/ASSESSMENT_SUMMARY.md` — Quick task-by-task overview
